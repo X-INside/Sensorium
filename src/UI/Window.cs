@@ -16,7 +16,6 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Sensorium")]
 [assembly: AssemblyProduct("Sensorium")]
-[assembly: AssemblyVersion("2.4.2.0")]
 
 partial class Dashboard {
     [STAThread] static int Main(string[] args) {
@@ -140,6 +139,7 @@ partial class Dashboard {
         WindowChrome.SetIsHitTestVisibleInChrome(Btn("PaneToggle"),true);
         WindowChrome.SetIsHitTestVisibleInChrome(Find<Border>("SearchBar"),true);
         InitAppearance();
+        Label("SettingsVersion").Text="Sensorium  "+SensoriumVersion.Tag;
         Btn("Pin").Content=Glyph(0xE718,14);
         Btn("Pin").Click+=(s,e)=>{win.Topmost=!win.Topmost;Btn("Pin").Foreground=Art.Ink(win.Topmost?Art.Accent:Art.Muted);Btn("Pin").ToolTip=win.Topmost?"取消置顶":"窗口置顶";};
         Btn("Min").Content=Glyph(0xE921,11);Btn("Min").Click+=(s,e)=>SystemCommands.MinimizeWindow(win);

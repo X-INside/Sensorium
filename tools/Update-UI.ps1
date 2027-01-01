@@ -1,5 +1,5 @@
 # Publish a compatible UI build locally, without running any elevated code.
-param([switch]$NextLaunch)
+param([switch]$NextLaunch,[switch]$NewVersion)
 $ErrorActionPreference='Stop'
 if(([Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
     throw 'Run the UI update from a non-elevated PowerShell.'
@@ -10,11 +10,14 @@ $exe=Join-Path $dir 'Sensorium.exe'
 $stage=Join-Path $root 'bin\Preview'
 $old=Get-Item -LiteralPath $exe
 $legacy=$old.VersionInfo.FileMajorPart -eq 2 -and $old.VersionInfo.FileMinorPart -eq 0
-if($old.VersionInfo.FileMajorPart -lt 2){throw 'Upgrade the old elevated app to 2.0 first.'}
+$stamped=$old.VersionInfo.FileMajorPart -eq 1 -and $old.VersionInfo.FileMinorPart -eq 0 -and $old.VersionInfo.ProductVersion -cmatch '^v1\.0\.[0-9]{14}$'
+if(!$stamped -and $old.VersionInfo.FileMajorPart -lt 2){throw 'Upgrade the old elevated app to 2.0 first.'}
+$tag=& "$PSScriptRoot\Version.ps1" -Next:$NewVersion
 $framework="$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319"
 & "$framework\MSBuild.exe" "$root\Sensorium.csproj" /nologo /verbosity:minimal /p:Configuration=Preview "/p:FrameworkPathOverride=$framework" "/p:TargetFrameworkDirectory=$framework" /p:Platform=x64
 if($LASTEXITCODE -ne 0){throw 'Build failed'}
 $package=Join-Path $stage 'Sensorium.exe'
+if((Get-Item -LiteralPath $package).VersionInfo.ProductVersion -cne $tag){throw "Expected $tag in UI build"}
 $hash=(Get-FileHash -LiteralPath $package).Hash
 # Only seed the data file once. User edits are never overwritten by a UI update.
 $profiles=Join-Path $dir 'profiles'
@@ -30,7 +33,8 @@ foreach($file in @('Sensorium.exe.config')+@(Get-ChildItem -LiteralPath "$stage\
 }
 $active=@(Get-Process -Name Sensorium -ErrorAction SilentlyContinue | Where-Object Path -eq $exe)
 if($active.Count -gt 1){throw 'More than one UI running'}
-$backup='Sensorium-'+$old.VersionInfo.FileVersion+'-'+(Get-Date -Format yyyyMMddHHmmssfff)+'.exe.bak'
+$previousVersion=if($stamped){$old.VersionInfo.ProductVersion}else{$old.VersionInfo.FileVersion}
+$backup='Sensorium-'+$previousVersion+'-'+(Get-Date -Format yyyyMMddHHmmssfff)+'.exe.bak'
 $previous=Join-Path $dir $backup
 Rename-Item -LiteralPath $exe -NewName $backup
 try{
@@ -61,7 +65,7 @@ try{
             return
         }
     }
-    "Sensorium $((Get-Item -LiteralPath $exe).VersionInfo.FileVersion) ready. Backup $backup"
+    "Sensorium $tag ready. Backup $backup"
 }catch{
     if(Test-Path -LiteralPath $exe){Rename-Item -LiteralPath $exe -NewName ($backup+'.pending')}
     Rename-Item -LiteralPath $previous -NewName 'Sensorium.exe'

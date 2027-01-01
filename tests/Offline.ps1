@@ -467,7 +467,9 @@ if($emptyHome){
 }
 if(($type.GetMethod('PreferenceLines',$bf).Invoke($ui,$null) -join ',') -ne ($profile -join ',')){throw 'Renaming changed saved pins or interval'}
 [IO.File]::Delete($tempNames)
-$report=@("PASS $($window.Title) $($exe.GetName().Version)",'PASS import and existing configuration priority',"PASS $items historical channels, $($ordered.Count) pinned cards in order","PASS $($profile[0])")
+$version=[Diagnostics.FileVersionInfo]::GetVersionInfo($exe.Location).ProductVersion
+if($version -cne [IO.File]::ReadAllText((Join-Path $root 'VERSION')).Trim() -or !$window.FindName('SettingsVersion').Text.EndsWith($version)){throw 'Version mismatch'}
+$report=@("PASS $($window.Title) $version",'PASS import and existing configuration priority',"PASS $items historical channels, $($ordered.Count) pinned cards in order","PASS $($profile[0])")
 $report+='PASS RAM and VRAM in GB, statistics, timeline, CSV and unchanged transfer rate unit'
 $report+='PASS board CPU summary, separate package and six visible drive temperatures with letters'
 $report+='PASS rename, persistence, reset, cancel, linked fan controls, search, CSV, home and picker'

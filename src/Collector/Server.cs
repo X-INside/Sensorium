@@ -8,7 +8,7 @@ using System.Security.Principal;
 using System.Threading;
 
 [assembly: AssemblyTitle("Sensorium Collector")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyProduct("Sensorium")]
 
 sealed class Collector : IDisposable {
     readonly string address;

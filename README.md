@@ -2,7 +2,7 @@
 
 面向 Windows 11 的本地实时硬件监控工具。主页支持搜索、固定、移除和拖动排列卡片。分类列表与详情页展示当前值、极值、平均值和最近 60 秒的趋势。
 
-[快速开始](#快速开始) · [桌面小组件](docs/images/widget.png) · [硬件适配](docs/profiles.md) · [传感器口径](docs/sensors.md)
+[最新源码](https://github.com/X-INside/Sensorium/releases/latest) · [快速开始](#快速开始) · [桌面小组件](docs/images/widget.png) · [硬件适配](docs/profiles.md) · [传感器口径](docs/sensors.md)
 
 ![Sensorium 深色主页，使用离线样本展示传感器卡片与实时曲线](docs/images/dashboard.png)
 
@@ -69,19 +69,29 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 ![桌面小组件的传感器排序、字体设置和实时预览](docs/images/widget.png)
 
+## 版本与发布
+
+在「设置」右上角可查看当前版本。版本号采用 `v1.0.yyyyMMddHHmmss`，按北京时间（UTC+8）精确到秒，保存在 [VERSION](VERSION) 中。同一秒内连续生成版本时，下一版会至少递增一秒。常规构建沿用已有编号，因此同一次发布的主程序、采集器和自检版可以共用同一版本。
+
+- 本地开发时，用 `.\tools\Update-UI.ps1 -NewVersion` 生成新版本号并热更新界面。
+- 首次构建可运行 `.\build.ps1 -NewVersion`。随后构建其他组件时省略 `-NewVersion`。
+- 只需生成编号时运行 `.\tools\Version.ps1 -Next`。每次发布任选上述一种方式生成一次编号，将 `VERSION` 随代码提交。用 `git tag (Get-Content -LiteralPath .\VERSION)` 为该提交创建同名标签。这些本地命令不会自动推送或发布到 GitHub。
+
+Windows「产品版本」保留完整标签。「文件版本」采用四段数字，第三段为自 2020-01-01 起的半日数，第四段为当前半日内的秒数。程序集与应用清单的标识版本固定为 `1.0.0.0`。
+
 ## 界面更新与采集器
 
 修改界面、卡片或小组件后，在项目根目录用普通权限运行 [Update-UI.ps1](tools/Update-UI.ps1)。脚本在 `bin\Preview` 构建，确认配置和依赖与发布目录一致，备份原程序，并通过 `--reload` 切换正在运行的界面。存在未保存的小组件修改或正在编辑名称时会推迟切换。程序未运行时只更新文件。
 
-从 2.1.0 开始，界面热更新会保留最近 60 秒的曲线、当前值、最低值、最高值、累计平均值、有效样本数、刷新间隔和暂停状态。新旧界面按传感器 ID 通过本机会话内的临时管道交接，接收方确认恢复后旧界面才退出。历史数据不写入磁盘。暂停期间不推进曲线时间。正常退出再打开会开始新的监控会话。
+界面热更新会保留最近 60 秒的曲线、当前值、最低值、最高值、累计平均值、有效样本数、刷新间隔和暂停状态。新旧界面按传感器 ID 通过本机会话内的临时管道交接，接收方确认恢复后旧界面才退出。历史数据不写入磁盘。暂停期间不推进曲线时间。正常退出再打开会开始新的监控会话。
 
-从 2.1.1 开始，新界面在确认交接前逐项核对统计值和曲线上的每个时间戳、读数。校验失败时旧界面继续运行。更新脚本会输出成功接续的传感器数量、采样轮数和曲线点数。可运行 `powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Reload.ps1` 用离线数据复测跨进程交接和异常拒绝行为。
+新界面在确认交接前逐项核对统计值和曲线上的每个时间戳、读数。校验失败时旧界面继续运行。更新脚本会输出成功接续的传感器数量、采样轮数和曲线点数。可运行 `powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Reload.ps1` 用离线数据复测跨进程交接和异常拒绝行为。
 
-切换时采集器等候重连 6 秒，期间不采新样本，也不会补造读数。新界面延续托盘或前台状态，重新读取保存的布局和别名。此脚本只发布本地界面，不更新受保护的采集器或下载代码。
+切换时采集器等候重连 6 秒，期间不采新样本，也不会补造读数。新界面延续托盘或前台状态，重新读取保存的布局和别名。此脚本只更新本地界面，已安装的受保护采集器保持运行。
 
-2.0.x 无法传出本次记录。首次从 2.0.x 升级时，可运行 `.\tools\Update-UI.ps1 -NextLaunch` 只替换磁盘上的程序，保留正在运行的界面，等下次正常启动再使用新版。
+旧编号系列中的 2.0.x 无法传出本次记录。首次从 2.0.x 升级时，可运行 `.\tools\Update-UI.ps1 -NextLaunch` 只替换磁盘上的程序，保留正在运行的界面，等下次正常启动再使用新版。
 
-2.3.1 起，常规热更新在没有收到历史数据时会拒绝切换。仅从 2.0.x 升级时允许旧协议。2.4 起，未保存的硬件适配草稿会阻止热更新，在适配页保存或撤销后即可更新。
+常规热更新在没有收到历史数据时会拒绝切换。仅从 2.0.x 升级时允许旧协议。未保存的硬件适配草稿会阻止热更新，在适配页保存或撤销后即可更新。
 
 ### 首次安装采集器
 
@@ -109,6 +119,7 @@ if ($install.ExitCode) { throw "Collector setup exited with $($install.ExitCode)
 
 ```powershell
 .\build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Version.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Profiles.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Test-Profiles.ps1
 ```

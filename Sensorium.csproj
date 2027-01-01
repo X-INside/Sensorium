@@ -45,6 +45,8 @@
   <ItemGroup>
     <Compile Include="src\**\*.cs" Exclude="src\Collector\Server.cs" Condition="'$(Configuration)'!='Collector'"/>
     <Compile Include="src\Hardware\*.cs;src\Engine.cs;src\Collector\Wire.cs;src\Collector\Server.cs" Condition="'$(Configuration)'=='Collector'"/>
+    <Compile Include="$(IntermediateOutputPath)Version.g.cs"/>
+    <None Include="VERSION;tools\Version.ps1"/>
     <Compile Include="tests\Validation.cs" Condition="'$(Configuration)'=='Check'" />
     <Compile Include="tests\ChannelAudit.cs" Condition="'$(Configuration)'=='Check'" />
     <EmbeddedResource Include="src\UI\Shell.xaml" Condition="'$(Configuration)'!='Collector'"><LogicalName>Shell.xaml</LogicalName></EmbeddedResource>
@@ -59,6 +61,7 @@
     <AutoUnifyAssemblyReferences>true</AutoUnifyAssemblyReferences>
   </PropertyGroup>
   <Target Name="PrepareSensorLibraries" BeforeTargets="PrepareForBuild">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\Version.ps1&quot; -Source &quot;$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Version.g.cs&quot;"/>
     <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\Prepare.ps1&quot;"/>
   </Target>
   <Target Name="PublishSensorLibraries" AfterTargets="Build">

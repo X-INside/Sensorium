@@ -270,6 +270,7 @@
    <Grid x:Name="SettingsView" Grid.Row="1" Grid.Column="1" Margin="25,18,25,14" Visibility="Collapsed">
     <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/></Grid.RowDefinitions>
     <TextBlock Text="设置" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    <TextBlock x:Name="SettingsVersion" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,4,10,0" FontSize="13" Foreground="{DynamicResource Secondary}"/>
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
      <StackPanel>
       <TextBlock Text="硬件监控" FontWeight="SemiBold" Margin="0,20,0,10"/>
