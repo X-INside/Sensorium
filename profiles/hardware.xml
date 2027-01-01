@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 只处理采集器已报告的通道。运行中的 Sensorium 会检测并校验外部修改。详见 docs/profiles.md。 -->
+<profiles version="1">
+  <!-- 每个模块独立匹配。关闭某一项只回到该设备的通用读数。 -->
+  <cpu adapter="i7-14700kf" enabled="true" pCores="8" eCores="12" threadsPerP="2" />
+  <board adapter="z790a-s" enabled="true" model="ROG STRIX Z790-A GAMING WIFI S" bios="2107">
+    <!-- input 是 NCT6798D 已缓存的 ADC 编号，gain 为电压倍数。 -->
+    <rail id="VCPU" input="0" gain="1.11" name="CPU Vcore"/>
+    <rail id="V33V" input="3" gain="2" name="+3.3 V"/>
+    <rail id="VP5V" input="1" gain="5" name="+5 V"/>
+    <rail id="VP12V" input="4" gain="12" name="+12 V" candidate="true"/>
+    <rail id="V3VSB" input="7" gain="2" name="+3.3 V 待机"/>
+    <rail id="VBAT" input="8" gain="2" name="CMOS 电池 VBAT" candidate="true"/>
+    <rail id="VVCCSA" input="13" gain="2" name="VCCSA" candidate="true"/>
+    <rail id="VVCCINAUX" input="14" gain="2" name="VCCIN AUX"/>
+    <rail id="VVDD" input="10" gain="2.22" name="内存 VDD"/>
+    <fan index="0" name="机箱风扇 1"/>
+    <fan index="1" name="CPU 风扇"/>
+    <fan index="2" name="机箱风扇 2"/>
+    <fan index="3" name="机箱风扇 3"/>
+    <fan index="4" name="机箱风扇 4"/>
+    <fan index="5" name="机箱风扇 5"/>
+    <fan index="6" name="AIO 水泵"/>
+  </board>
+  <gpu adapter="rtx4070-super" enabled="true">
+    <input id="pcie" name="GPU PCIe 插槽"/>
+    <input id="12vhpwr" name="GPU 12VHPWR"/>
+  </gpu>
+  <!-- 适配页的只读说明和展示顺序。id 对应采集通道，不在这里指定寄存器或执行命令。 -->
+  <views>
+    <panel module="cpu" description="专属模块要求 i7-14700KF   ·   8 个性能核 + 12 个能效核   ·   28 线程   ·   PawnIO">
+      <row id="i7-14700kf/package" name="CPU 封装温度" source="Intel DTS" rule="封装温度"/>
+      <row id="i7-14700kf/ia" name="CPU IA Cores" source="Intel PP0" rule="核心域温度"/>
+      <row id="i7-14700kf/max" name="CPU 最热核心" source="Intel DTS" rule="同轮最高温度"/>
+      <row id="i7-14700kf/vid-max" name="CPU VID 最高请求" source="Intel VID" rule="20 核最高值"/>
+      <row id="i7-14700kf/vid-mean" name="CPU VID 平均请求" source="Intel VID" rule="20 核平均值"/>
+      <row id="i7-14700kf/power/pkg" name="CPU 封装功耗" source="Intel RAPL" rule="封装能量差"/>
+      <row id="i7-14700kf/power/ia" name="IA 核心功耗" source="Intel RAPL" rule="核心域能量差"/>
+      <row id="i7-14700kf/power/other" name="CPU 封装差额" source="Intel RAPL" rule="封装减去 IA"/>
+    </panel>
+    <panel module="board" description="NCT6798D  ·  CPU 0x4F4     /     ASUS EC  ·  VRM 0x33     /     PCH 通道 13">
+      <row id="z790a-s/TCPU" name="CPU 主板温度" source="NCT6798D · PECI" rule="0x4F4"/>
+      <row id="z790a-s/TVRM" name="供电模块温度" source="ASUS EC · Bank 0" rule="0x33"/>
+      <row id="cache/nct6798d/temp/13" name="芯片组温度" source="NCT6798D · 缓存" rule="通道 13"/>
+      <row id="/lpc/nct6798d/0/temperature/2" name="主板温度" source="NCT6798D · SYSTIN" rule="通道 2"/>
+    </panel>
+    <panel module="gpu" description="RTX 4070 SUPER   ·   单卡   ·   PCI 278310DE   ·   子系统 15007377   ·   NVAPI 供电拓扑">
+      <row id="gpu/0/input/board/power" name="GPU 整卡输入功耗" source="NVAPI" rule="已包含两路输入"/>
+      <row id="gpu/0/temp" name="GPU 核心温度" source="NVML" rule="核心温度"/>
+      <row id="/gpu-nvidia/0/temperature/2" name="GPU 热点" source="LibreHardwareMonitor" rule="GPU Hot Spot"/>
+      <row id="/gpu-nvidia/0/temperature/3" name="GPU 显存结温" source="LibreHardwareMonitor" rule="Memory Junction"/>
+      <row id="/gpu-nvidia/0/load/3/GPU Memory" name="显存占用率" source="NVML / LHM" rule="同帧容量优先"/>
+    </panel>
+  </views>
+  <!-- 可追加任意多个 device，按主板、BIOS、处理器或来源设备名称精确匹配。
+  <device board="示例主板" bios="示例版本">
+    <channel id="/lpc/example/0/fan/1" unit="RPM" name="前置风扇"/>
+    <channel id="/lpc/example/0/voltage/2" unit="V" name="已验证的电压" scale="2"/>
+  </device>
+  -->
+</profiles>

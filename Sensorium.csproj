@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)'==''">Release</Configuration>
+    <Platform Condition="'$(Platform)'==''">x64</Platform>
+    <ProjectGuid>{208F194E-4688-4D65-85A5-003EA635F3F6}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Sensorium</AssemblyName>
+    <RootNamespace>Sensorium</RootNamespace>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <CodePage>65001</CodePage>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\</IntermediateOutputPath>
+    <AppConfig>src\App.config</AppConfig>
+    <ApplicationIcon>assets\Sensorium.ico</ApplicationIcon>
+    <ApplicationManifest>assets\Sensorium.manifest</ApplicationManifest>
+    <ApplicationManifest Condition="'$(Configuration)'=='Check'">assets\Check.manifest</ApplicationManifest>
+    <Optimize Condition="'$(Configuration)'!='Debug'">true</Optimize>
+    <DebugSymbols Condition="'$(Configuration)'=='Debug'">true</DebugSymbols>
+    <DefineConstants Condition="'$(Configuration)'=='Check'">VALIDATE</DefineConstants>
+    <RuntimeDir>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319</RuntimeDir>
+    <AssemblySearchPaths>{HintPathFromItem};$(RuntimeDir);$(RuntimeDir)\WPF;{TargetFrameworkDirectory}</AssemblySearchPaths>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Collector'">
+    <AssemblyName>Sensorium.Collector</AssemblyName>
+    <DefineConstants>COLLECTOR</DefineConstants>
+    <ApplicationManifest>assets\Collector.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System"/>
+    <Reference Include="System.Core"/>
+    <Reference Include="System.Drawing" Condition="'$(Configuration)'!='Collector'"/>
+    <Reference Include="System.Windows.Forms" Condition="'$(Configuration)'!='Collector'"/>
+    <Reference Include="System.Management"/>
+    <Reference Include="System.Xaml"/>
+    <Reference Include="System.Xml"/>
+    <Reference Include="netstandard"><HintPath>$(RuntimeDir)\netstandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="WindowsBase"><HintPath>$(RuntimeDir)\WPF\WindowsBase.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="PresentationCore"><HintPath>$(RuntimeDir)\WPF\PresentationCore.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="PresentationFramework"><HintPath>$(RuntimeDir)\WPF\PresentationFramework.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="LibreHardwareMonitorLib"><HintPath>obj\lib\LibreHardwareMonitorLib.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" Exclude="src\Collector\Server.cs" Condition="'$(Configuration)'!='Collector'"/>
+    <Compile Include="src\Hardware\*.cs;src\Engine.cs;src\Collector\Wire.cs;src\Collector\Server.cs" Condition="'$(Configuration)'=='Collector'"/>
+    <Compile Include="tests\Validation.cs" Condition="'$(Configuration)'=='Check'" />
+    <Compile Include="tests\ChannelAudit.cs" Condition="'$(Configuration)'=='Check'" />
+    <EmbeddedResource Include="src\UI\Shell.xaml" Condition="'$(Configuration)'!='Collector'"><LogicalName>Shell.xaml</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="assets\Sensorium.ico" Condition="'$(Configuration)'!='Collector'"><LogicalName>Tray.ico</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="profiles\hardware.xml" Condition="'$(Configuration)'!='Collector'"><LogicalName>hardware.xml</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="vendor\IntelMCHBAR.bin"><LogicalName>IntelMCHBAR.bin</LogicalName></EmbeddedResource>
+    <None Include="src\App.config;assets\Sensorium.ico;assets\Sensorium.manifest;README.md;build.ps1" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+  <PropertyGroup>
+    <!-- Some indirect framework references predate CLR 4. Use the installed 4.x framework set. -->
+    <AutoUnifyAssemblyReferences>true</AutoUnifyAssemblyReferences>
+  </PropertyGroup>
+  <Target Name="PrepareSensorLibraries" BeforeTargets="PrepareForBuild">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\Prepare.ps1&quot;"/>
+  </Target>
+  <Target Name="PublishSensorLibraries" AfterTargets="Build">
+    <ItemGroup>
+      <RuntimeDependency Include="obj\lib\*.dll"/>
+    </ItemGroup>
+    <Copy SourceFiles="profiles\hardware.xml" DestinationFolder="$(OutputPath)profiles" Condition="'$(Configuration)'!='Collector' And !Exists('$(OutputPath)profiles\hardware.xml')"/>
+    <Copy SourceFiles="@(RuntimeDependency)" DestinationFolder="$(OutputPath)lib" SkipUnchangedFiles="true"/>
+  </Target>
+</Project>

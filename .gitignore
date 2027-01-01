@@ -1,0 +1,16 @@
+/archive/
+/bin/
+/obj/
+/vendor/
+/.vs/
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+*.bak
+*.user
+*.suo
+*.log
+Thumbs.db
+Desktop.ini

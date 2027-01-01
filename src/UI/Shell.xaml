@@ -1,0 +1,662 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Sensorium · 硬件监控" Width="1270" Height="860" MinWidth="984" MinHeight="600"
+ WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+ FontFamily="Segoe UI Variable Text, Segoe UI Variable, Segoe UI, Microsoft YaHei UI" FontSize="14" Foreground="{DynamicResource TextPrimary}" Background="{DynamicResource Base}"
+ UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+ <Window.Resources>
+  <ControlTemplate x:Key="DragGrip" TargetType="Thumb">
+   <Border Background="Transparent">
+    <Path x:Name="grip" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{DynamicResource Tertiary}"
+          Data="M0,0h2.5v2.5h-2.5z M5,0h2.5v2.5h-2.5z M0,5h2.5v2.5h-2.5z M5,5h2.5v2.5h-2.5z M0,10h2.5v2.5h-2.5z M5,10h2.5v2.5h-2.5z"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="grip" Property="Fill" Value="{DynamicResource Accent}"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate>
+  <Style x:Key="LevelSlider" TargetType="Slider">
+   <Style.Resources>
+    <Style TargetType="RepeatButton">
+     <Setter Property="Focusable" Value="False"/>
+     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
+      <Border Background="Transparent"><Border Height="4" Background="{TemplateBinding Background}" CornerRadius="2"/></Border>
+     </ControlTemplate></Setter.Value></Setter>
+    </Style>
+   </Style.Resources>
+   <Setter Property="IsSnapToTickEnabled" Value="True"/>
+   <Setter Property="IsMoveToPointEnabled" Value="True"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
+    <Track x:Name="PART_Track" Height="20">
+     <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Background="{DynamicResource Accent}"/></Track.DecreaseRepeatButton>
+     <Track.Thumb><Thumb Width="20"><Thumb.Template><ControlTemplate TargetType="Thumb">
+      <Grid Width="20" Height="20">
+       <Ellipse Fill="{DynamicResource Knob}" Stroke="{DynamicResource CardEdge}"/>
+       <Ellipse x:Name="dot" Fill="{DynamicResource Accent}" Width="10" Height="10"/>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="dot" Property="Width" Value="13"/><Setter TargetName="dot" Property="Height" Value="13"/></Trigger>
+       <Trigger Property="IsDragging" Value="True"><Setter TargetName="dot" Property="Width" Value="9"/><Setter TargetName="dot" Property="Height" Value="9"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+     <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Background="{DynamicResource Track}"/></Track.IncreaseRepeatButton>
+    </Track>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ToolTip">
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
+    <Border Background="{DynamicResource Popup}" TextElement.Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource Divider}" BorderThickness="1" Padding="10,7" CornerRadius="4">
+     <ContentPresenter/>
+    </Border>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Field" TargetType="Border">
+   <Setter Property="Background" Value="{DynamicResource Input}"/>
+   <Setter Property="BorderThickness" Value="0,0,0,1"/>
+   <Setter Property="CornerRadius" Value="4"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource InputLine}"/>
+   <Style.Triggers>
+    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+     <Setter Property="Background" Value="{DynamicResource FocusInput}"/>
+     <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+     <Setter Property="BorderThickness" Value="0,0,0,2"/>
+    </Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style x:Key="FocusRing" TargetType="Control">
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Control">
+    <Border BorderThickness="2" CornerRadius="5" BorderBrush="{DynamicResource TextPrimary}" Margin="-2" IsHitTestVisible="False"/>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+   <Setter Property="Height" Value="32"/>
+   <Setter Property="Padding" Value="12,0"/>
+   <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+   <Setter Property="Background" Value="{DynamicResource Fill}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource ButtonEdge}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Grid>
+     <Border x:Name="surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="4" BorderThickness="{TemplateBinding BorderThickness}"/>
+     <Border x:Name="wash" CornerRadius="{Binding CornerRadius,ElementName=surface}" Background="Transparent"/>
+     <Border Padding="{TemplateBinding Padding}" Margin="{TemplateBinding BorderThickness}">
+      <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+     </Border>
+    </Grid>
+    <ControlTemplate.Triggers>
+     <Trigger Property="Tag" Value="Card"><Setter TargetName="surface" Property="CornerRadius" Value="8"/></Trigger>
+     <Trigger Property="Tag" Value="Caption"><Setter TargetName="surface" Property="CornerRadius" Value="0"/></Trigger>
+     <Trigger Property="Tag" Value="Close"><Setter TargetName="surface" Property="CornerRadius" Value="0"/></Trigger>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="wash" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="wash" Property="Background" Value="{DynamicResource Press}"/><Setter Property="Opacity" Value="0.82"/></Trigger>
+     <MultiTrigger><MultiTrigger.Conditions>
+      <Condition Property="Tag" Value="Close"/><Condition Property="IsMouseOver" Value="True"/>
+     </MultiTrigger.Conditions>
+      <Setter TargetName="wash" Property="Background" Value="#C42B1C"/><Setter Property="Foreground" Value="White"/>
+     </MultiTrigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.43"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="CardStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="{DynamicResource Card}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource CardEdge}"/>
+   <Setter Property="Tag" Value="Card"/>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
+   <Setter Property="Background" Value="{DynamicResource Accent}"/>
+   <Setter Property="BorderThickness" Value="0"/>
+  </Style>
+  <Style x:Key="Command" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Padding" Value="10,0"/>
+  </Style>
+  <Style x:Key="Bare" TargetType="Button" BasedOn="{StaticResource Command}">
+   <Setter Property="Padding" Value="0"/><Setter Property="Width" Value="32"/>
+   <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+  </Style>
+  <Style x:Key="Caption" TargetType="Button" BasedOn="{StaticResource Bare}">
+   <Setter Property="Tag" Value="Caption"/><Setter Property="Width" Value="46"/><Setter Property="Height" Value="40"/>
+   <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+  </Style>
+  <Style x:Key="WidgetOption" TargetType="CheckBox">
+   <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+   <Setter Property="Height" Value="32"/>
+   <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+    <Border x:Name="row" CornerRadius="4" Padding="6,0" Background="Transparent">
+     <DockPanel>
+      <Border x:Name="track" DockPanel.Dock="Right" Width="40" Height="20" CornerRadius="10" Background="{DynamicResource RowTint}" BorderBrush="{DynamicResource Secondary}" BorderThickness="1">
+       <Ellipse x:Name="knob" HorizontalAlignment="Left" Margin="3,0" Height="12" Width="12" Fill="{DynamicResource Secondary}"/>
+      </Border>
+      <ContentPresenter VerticalAlignment="Center"/>
+     </DockPanel>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsChecked" Value="True">
+      <Setter TargetName="track" Property="Background" Value="{DynamicResource Accent}"/>
+      <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+      <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
+      <Setter TargetName="knob" Property="Fill" Value="{DynamicResource OnAccent}"/>
+     </Trigger>
+     <Trigger Property="IsMouseOver" Value="True">
+      <Setter TargetName="knob" Property="Width" Value="14"/><Setter TargetName="knob" Property="Height" Value="14"/><Setter TargetName="knob" Property="Margin" Value="2,0"/>
+     </Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ScrollBar">
+   <Setter Property="Width" Value="10"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+    <Grid Background="Transparent">
+     <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+      <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+      <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+       <Grid Background="Transparent">
+        <Border x:Name="bar" Width="3" Background="{DynamicResource Track}" CornerRadius="3" Margin="0,3"/>
+       </Grid>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bar" Property="Width" Value="6"/></Trigger>
+        <Trigger Property="IsDragging" Value="True"><Setter TargetName="bar" Property="Width" Value="6"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+     </Track>
+    </Grid>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Border x:Name="Frame" Background="{DynamicResource Base}">
+  <Grid x:Name="Root">
+   <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition/><RowDefinition Height="32"/></Grid.RowDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="PaneWidth" Width="212"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Grid Grid.ColumnSpan="2">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0">
+     <Button x:Name="PaneToggle" Style="{StaticResource Bare}" Width="40" ToolTip="收起导航栏" AutomationProperties.Name="展开或收起导航栏" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Content="&#xE700;"/>
+     <Viewbox Width="22" Height="22" Margin="9,0,0,0">
+      <Border CornerRadius="8" Width="29" Height="29">
+       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#73F9D8" Offset="0"/><GradientStop Color="#24B9CF" Offset="1"/>
+       </LinearGradientBrush></Border.Background>
+       <Path Data="M4,15 L9,15 12,7 17,22 20,13 25,13" Stroke="#081D2D" StrokeThickness="2.3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+      </Border>
+     </Viewbox>
+     <TextBlock Text="Sensorium" FontSize="14" Margin="10,0,0,0" VerticalAlignment="Center"/>
+    </StackPanel>
+    <Border x:Name="SearchBar" Width="346" Height="32" Style="{StaticResource Field}" HorizontalAlignment="Center" VerticalAlignment="Center">
+     <DockPanel Margin="12,0,10,0">
+      <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" DockPanel.Dock="Right" FontSize="14" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+      <Button x:Name="Clear" DockPanel.Dock="Right" Style="{StaticResource Bare}" Width="24" Height="26" Visibility="Collapsed" ToolTip="清空搜索"/>
+      <Grid>
+       <DockPanel x:Name="SearchHint" IsHitTestVisible="False" VerticalAlignment="Center">
+        <TextBlock Text="Ctrl+F" FontSize="12" Foreground="{DynamicResource Tertiary}" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Hint" Text="搜索传感器" Foreground="{DynamicResource Secondary}"/>
+       </DockPanel>
+       <TextBox x:Name="Search" Padding="0" FontSize="14" AutomationProperties.Name="搜索" BorderThickness="0" Background="Transparent"
+                CaretBrush="{DynamicResource TextPrimary}" Foreground="{DynamicResource TextPrimary}" VerticalContentAlignment="Center" MaxLength="100"/>
+      </Grid>
+     </DockPanel>
+    </Border>
+    <StackPanel x:Name="WindowTools" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Top">
+     <Ellipse x:Name="Light" Fill="{DynamicResource Warning}" Width="7" Height="7" Margin="0,7,8,0"/>
+     <TextBlock x:Name="Status" Text="正在连接硬件" Foreground="{DynamicResource Secondary}" FontSize="12" VerticalAlignment="Center" Margin="0,7,14,0"/>
+     <Button x:Name="Pin" Style="{StaticResource Bare}" Margin="0,7,6,0" ToolTip="窗口置顶"/>
+     <Button x:Name="Min" Style="{StaticResource Caption}" ToolTip="最小化到系统托盘"/>
+     <Button x:Name="Max" Style="{StaticResource Caption}" ToolTip="最大化"/>
+     <Button x:Name="Exit" Style="{StaticResource Caption}" Tag="Close" ToolTip="退出 Sensorium"/>
+    </StackPanel>
+   </Grid>
+   <DockPanel Grid.Row="1" Grid.RowSpan="2">
+    <Border DockPanel.Dock="Bottom" Margin="8,0" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="0,6,0,12">
+     <Button x:Name="SettingsNav" Height="36" Margin="0,1,0,0" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch" AutomationProperties.Name="设置"/>
+    </Border>
+    <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+     <StackPanel x:Name="Navigation" Margin="8,6,8,10"/>
+    </ScrollViewer>
+   </DockPanel>
+   <Border Grid.Row="1" Grid.RowSpan="2" Grid.Column="1" Background="{DynamicResource Layer}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1,1,0,0" CornerRadius="8,0,0,0"/>
+   <Grid x:Name="MonitorPage" Grid.Row="1" Grid.Column="1" Margin="25,18,24,10">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="40"/><RowDefinition Height="Auto"/><RowDefinition/>
+    </Grid.RowDefinitions>
+    <DockPanel>
+     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+      <Button x:Name="Rate" Style="{StaticResource Command}" ToolTip="切换刷新间隔 · 1、2 或 5 秒"/>
+      <Button x:Name="Pause" Style="{StaticResource Command}" ToolTip="暂停采集"/>
+      <Button x:Name="Reset" Style="{StaticResource Command}" ToolTip="清除全部统计和曲线，保留本次读数"/>
+      <Border Height="18" Width="1" Margin="6,0" Background="{DynamicResource Divider}"/>
+      <Button x:Name="Export" Style="{StaticResource Command}" ToolTip="导出当前筛选结果及统计为 CSV"/>
+      <Button x:Name="AddCards" Style="{StaticResource Primary}" Margin="12,0,0,0" Padding="14,0" ToolTip="搜索并固定传感器"/>
+     </StackPanel>
+     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+      <TextBlock x:Name="Heading" FontSize="26" FontWeight="SemiBold" Text="主页"/>
+      <TextBlock x:Name="Matches" Foreground="{DynamicResource Secondary}" FontSize="14" VerticalAlignment="Center" Margin="12,6,0,0"/>
+     </StackPanel>
+    </DockPanel>
+    <UniformGrid Grid.Row="1" x:Name="Tiles" Columns="4" Height="96" Margin="-5,16,-5,16" Visibility="Collapsed"/>
+    <Grid Grid.Row="2" x:Name="HomeArea" Margin="-5,12,-5,0">
+     <ScrollViewer x:Name="CardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+      <UniformGrid x:Name="Cards" Columns="4" VerticalAlignment="Top"/>
+     </ScrollViewer>
+     <StackPanel x:Name="HomeEmpty" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <TextBlock x:Name="HomeMessage" Text="正在读取本机传感器…" FontSize="16" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Center"/>
+      <TextBlock x:Name="HomeHelp" FontSize="13" Foreground="{DynamicResource Tertiary}" Margin="0,10,0,0" HorizontalAlignment="Center"/>
+     </StackPanel>
+    </Grid>
+    <Border Grid.Row="2" x:Name="TableArea" Visibility="Collapsed" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" CornerRadius="8">
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/></Grid.RowDefinitions>
+      <Border Background="{DynamicResource RowTint}" CornerRadius="8,8,0,0" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="0,0,10,0">
+       <Grid x:Name="Columns"/>
+      </Border>
+      <ScrollViewer Grid.Row="1" x:Name="Scroll" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Margin="0,0,0,5">
+       <StackPanel x:Name="Rows"/>
+      </ScrollViewer>
+      <TextBlock Grid.Row="1" x:Name="Empty" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="正在读取本机传感器…" FontSize="15" TextAlignment="Center"/>
+     </Grid>
+    </Border>
+   </Grid>
+   <Border Grid.Row="2" Grid.Column="1" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0">
+    <DockPanel Margin="25,0,24,0" TextElement.Foreground="{DynamicResource Secondary}" TextElement.FontSize="12">
+     <TextBlock x:Name="Stats" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"/>
+     <TextBlock x:Name="Access" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+     <TextBlock x:Name="Machine" VerticalAlignment="Center" Margin="18,0,0,0" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+   </Border>
+   <Grid x:Name="SettingsView" Grid.Row="1" Grid.Column="1" Margin="25,18,25,14" Visibility="Collapsed">
+    <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/></Grid.RowDefinitions>
+    <TextBlock Text="设置" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+     <StackPanel>
+      <TextBlock Text="硬件监控" FontWeight="SemiBold" Margin="0,20,0,10"/>
+      <Button x:Name="OpenProfiles" Style="{StaticResource CardStyle}" Height="78" HorizontalContentAlignment="Stretch" Padding="18,0" AutomationProperties.Name="硬件适配">
+       <DockPanel>
+        <TextBlock DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE76C;" VerticalAlignment="Center" Margin="17,0,2,0"/>
+        <TextBlock x:Name="SettingsProfileStatus" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="13" Margin="10,0"/>
+        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE950;" FontSize="20" Width="42" VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="硬件适配" FontSize="15"/>
+         <TextBlock Text="查看处理器、主板和显卡的匹配状态，编辑传感器规则" Foreground="{DynamicResource Secondary}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+       </DockPanel>
+      </Button>
+      <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" CornerRadius="8" Height="78" Padding="18,0" Margin="0,5,0,0">
+       <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+         <Button x:Name="SampleRate1" Content="1 秒" Width="62"/>
+         <Button x:Name="SampleRate2" Content="2 秒" Width="62" Margin="6,0"/>
+         <Button x:Name="SampleRate5" Content="5 秒" Width="62"/>
+        </StackPanel>
+        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE823;" FontSize="20" Width="42" VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="采样间隔" FontSize="15"/>
+         <TextBlock Text="每次读取硬件后，同步更新曲线、统计和桌面小组件" Foreground="{DynamicResource Secondary}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+       </DockPanel>
+      </Border>
+      <TextBlock Text="启动" FontWeight="SemiBold" Margin="0,24,0,10"/>
+      <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" CornerRadius="8" Height="78" Padding="18,0">
+       <DockPanel>
+        <CheckBox x:Name="SettingsLogin" DockPanel.Dock="Right" Width="54" Style="{StaticResource WidgetOption}" AutomationProperties.Name="开机自启"/>
+        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7E8;" FontSize="20" Width="42" VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="开机自启" FontSize="15"/>
+         <TextBlock Text="登录 Windows 后在系统托盘运行，只显示桌面小组件" Foreground="{DynamicResource Secondary}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+       </DockPanel>
+      </Border>
+     </StackPanel>
+    </ScrollViewer>
+   </Grid>
+   <Grid x:Name="ProfileEditor" Grid.Row="1" Grid.Column="1" Margin="25,18,22,14" Visibility="Collapsed">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="38"/><RowDefinition Height="100"/><RowDefinition/><RowDefinition Height="52"/>
+    </Grid.RowDefinitions>
+    <DockPanel Margin="0,0,3,0">
+     <Button x:Name="ProfileDefaults" DockPanel.Dock="Right" Content="恢复内置规则" ToolTip="载入内置规则到草稿，保存后才会替换现有配置"/>
+     <Button x:Name="ProfileReload" DockPanel.Dock="Right" Content="采用文件" Margin="0,0,8,0" Visibility="Collapsed" ToolTip="放弃当前草稿，应用磁盘上的最新规则"/>
+     <Button x:Name="CopyProfilePath" DockPanel.Dock="Right" Style="{StaticResource Bare}" FontSize="15" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE8C8;" Margin="3,0,12,0" ToolTip="复制配置文件的完整路径" AutomationProperties.Name="复制配置文件路径"/>
+     <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="13">
+      <Hyperlink x:Name="ProfileFileLink" Foreground="{DynamicResource Accent}" AutomationProperties.Name="打开本地配置文件 hardware.xml">hardware.xml<Run Text="  &#xE8A7;" FontSize="12" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"/></Hyperlink>
+     </TextBlock>
+     <Button x:Name="BackToSettings" Style="{StaticResource Command}" Height="38" Padding="5,0" Margin="-5,0,0,0" ToolTip="返回设置 · Alt+←" AutomationProperties.Name="返回设置">
+      <TextBlock Text="设置" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource Secondary}"/>
+     </Button>
+     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76C;" Foreground="{DynamicResource Tertiary}" FontSize="15" Margin="6,3,11,0" VerticalAlignment="Center"/>
+     <TextBlock Text="硬件适配" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <TextBlock x:Name="ProfileCount" VerticalAlignment="Center" Margin="12,5,10,0" Foreground="{DynamicResource Secondary}" FontSize="13"/>
+    </DockPanel>
+    <UniformGrid x:Name="ProfileTabs" Grid.Row="1" Rows="1" Columns="4" Margin="-4,12,-1,14"/>
+    <ScrollViewer x:Name="ProfileScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+     <StackPanel x:Name="ProfileContent" Margin="0,0,3,2"/>
+    </ScrollViewer>
+    <Border Grid.Row="3" Margin="0,7,3,0" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0">
+     <DockPanel Margin="0,11,0,0">
+      <Button x:Name="ProfileSave" DockPanel.Dock="Right" Width="110" Style="{StaticResource Primary}" Content="保存并应用" Margin="10,0,0,0" ToolTip="保存并立即应用 · Ctrl+S"/>
+      <Button x:Name="ProfileUndo" DockPanel.Dock="Right" Width="94" Content="撤销更改" ToolTip="恢复到上次保存的配置"/>
+      <TextBlock x:Name="ProfileStatus" FontSize="13" Foreground="{DynamicResource Secondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+     </DockPanel>
+    </Border>
+   </Grid>
+   <Grid x:Name="WidgetEditor" Grid.Row="1" Grid.Column="1" Margin="25,18,24,14" Visibility="Collapsed">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="38"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel>
+     <Button x:Name="WidgetReset" DockPanel.Dock="Right" Height="32" Content="恢复右侧居中" Margin="12,0,0,0" ToolTip="将桌面小组件移回主屏右侧"/>
+     <CheckBox x:Name="WidgetVisible" DockPanel.Dock="Right" Width="140" Style="{StaticResource WidgetOption}" Content="显示小组件" IsChecked="True"/>
+     <TextBlock Text="桌面小组件" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <TextBlock x:Name="LayoutCount" Foreground="{DynamicResource Secondary}" FontSize="14" Margin="10,3,0,0" VerticalAlignment="Center"/>
+     <TextBlock x:Name="WidgetHelp" Margin="12,1,10,0" Foreground="{DynamicResource Tertiary}" FontSize="12" TextAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+    </DockPanel>
+    <Border Grid.Row="1" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" CornerRadius="8" Padding="8,10,14,10" Margin="0,16,0,14">
+     <StackPanel>
+      <Grid>
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="1*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.7*"/><ColumnDefinition Width="1.75*"/>
+       </Grid.ColumnDefinitions>
+       <CheckBox x:Name="WidgetTop" Style="{StaticResource WidgetOption}" Content="置顶" MaxWidth="144" Margin="0,0,6,0" IsChecked="True" ToolTip="保持小组件在其他窗口上方"/>
+       <CheckBox x:Name="WidgetThrough" Grid.Column="1" Style="{StaticResource WidgetOption}" Content="鼠标穿透" MaxWidth="162" Margin="0,0,6,0" IsChecked="True"/>
+       <CheckBox x:Name="WidgetFade" Grid.Column="2" Style="{StaticResource WidgetOption}" Content="移入淡出" MaxWidth="162" Margin="0,0,6,0" IsChecked="True" IsEnabled="{Binding IsChecked,ElementName=WidgetThrough}" ToolTip="指针移入小组件时淡出，移开后恢复"/>
+       <CheckBox x:Name="WidgetGlass" Grid.Column="3" Style="{StaticResource WidgetOption}" Content="Windows 毛玻璃" MaxWidth="196" Margin="0,0,8,0" IsChecked="True" ToolTip="实时模糊小组件背后的桌面和窗口，保留清晰的读数"/>
+       <Border Grid.Column="4" BorderBrush="{DynamicResource Divider}" BorderThickness="1,0,0,0" Padding="15,0,0,0">
+        <StackPanel VerticalAlignment="Center">
+         <DockPanel>
+          <TextBlock x:Name="WidgetStrength" Foreground="{DynamicResource Accent}" DockPanel.Dock="Right" FontSize="12"/>
+          <TextBlock x:Name="WidgetShadeName" Foreground="{DynamicResource Secondary}" Text="背景不透明度" FontSize="12"/>
+         </DockPanel>
+         <Slider x:Name="WidgetShade" Style="{StaticResource LevelSlider}" Margin="0,3,0,0" Minimum="0" Maximum="100" TickFrequency="5" Value="85"/>
+        </StackPanel>
+       </Border>
+      </Grid>
+      <TextBlock x:Name="GlassStatus" Margin="8,4,0,1" FontSize="12" Foreground="{DynamicResource Warning}" Visibility="Collapsed" Text="系统透明效果不可用，已使用普通背景"/>
+     </StackPanel>
+    </Border>
+    <Grid Grid.Row="2">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="68*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="32*" MinWidth="232" MaxWidth="420"/></Grid.ColumnDefinitions>
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel Margin="0,0,0,12">
+       <Button x:Name="LayoutAdd" DockPanel.Dock="Right" Style="{StaticResource Command}" Foreground="{DynamicResource Accent}" Height="31" ToolTip="搜索并选择传感器 · Ctrl+F">
+        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,7,0"/><TextBlock Text="添加传感器"/></StackPanel>
+       </Button>
+       <TextBlock Text="传感器" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+       <TextBlock Text="拖动手柄排序，点击色块调色" Foreground="{DynamicResource Tertiary}" FontSize="12" Margin="12,1,6,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Border Grid.Row="1" Background="{DynamicResource Card}" CornerRadius="8" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1">
+       <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="4,2,4,0" Height="34" TextElement.Foreground="{DynamicResource Secondary}" TextElement.FontSize="12">
+         <TextBlock DockPanel.Dock="Right" Width="54"/>
+         <TextBlock DockPanel.Dock="Right" Text="阴影" Width="54" TextAlignment="Center" VerticalAlignment="Center"/>
+         <TextBlock DockPanel.Dock="Right" Text="文字" Width="54" TextAlignment="Center" VerticalAlignment="Center"/>
+         <TextBlock DockPanel.Dock="Right" Text="当前值" Width="114" TextAlignment="Right" Margin="0,0,12,0" VerticalAlignment="Center"/>
+         <TextBlock Text="传感器" Margin="42,0,0,0" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Grid>
+         <ScrollViewer x:Name="LayoutScroll" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+          <StackPanel x:Name="LayoutRows"/>
+         </ScrollViewer>
+         <TextBlock x:Name="LayoutEmpty" Text="点击「添加传感器」选择读数" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Tertiary}"/>
+        </Grid>
+       </DockPanel>
+      </Border>
+     </Grid>
+     <Grid Grid.Column="2">
+      <Grid.RowDefinitions><RowDefinition Height="43"/><RowDefinition/></Grid.RowDefinitions>
+      <TextBlock Text="实时预览" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,5,0,0"/>
+      <Border Grid.Row="1" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" CornerRadius="8" Padding="2">
+       <Border.Background>
+        <DrawingBrush Stretch="UniformToFill" Viewbox="0,0,320,460" ViewboxUnits="Absolute">
+         <DrawingBrush.Drawing>
+          <DrawingGroup>
+           <GeometryDrawing Geometry="M0,0 H320 V460 H0 Z">
+            <GeometryDrawing.Brush>
+             <LinearGradientBrush StartPoint="0,0" EndPoint="0.65,1">
+              <GradientStop Color="#142B55"/><GradientStop Color="#23467D" Offset="0.48"/><GradientStop Color="#101E39" Offset="1"/>
+             </LinearGradientBrush>
+            </GeometryDrawing.Brush>
+           </GeometryDrawing>
+           <GeometryDrawing Geometry="M0,226 C98,190 130,32 320,42 V460 H0 Z">
+            <GeometryDrawing.Brush><LinearGradientBrush StartPoint="0.2,0.17" EndPoint="0.48,0.55">
+             <GradientStop Color="#59C2F6"/><GradientStop Color="#267ADC" Offset="0.27"/><GradientStop Color="#1C4198" Offset="0.7"/><GradientStop Color="#172D6A" Offset="1"/>
+            </LinearGradientBrush></GeometryDrawing.Brush>
+           </GeometryDrawing>
+           <GeometryDrawing Geometry="M0,273 C172,246 120,110 320,73 V460 H0 Z">
+            <GeometryDrawing.Brush><LinearGradientBrush StartPoint="0.12,0.21" EndPoint="0.44,0.72">
+             <GradientStop Color="#6DA7FF"/><GradientStop Color="#416AEA" Offset="0.26"/><GradientStop Color="#1C3384" Offset="0.75"/><GradientStop Color="#121F49" Offset="1"/>
+            </LinearGradientBrush></GeometryDrawing.Brush>
+           </GeometryDrawing>
+           <GeometryDrawing Geometry="M0,339 C202,266 266,244 320,128 V460 H0 Z">
+            <GeometryDrawing.Brush><LinearGradientBrush StartPoint="0.7,0.12" EndPoint="0.94,0.73">
+             <GradientStop Color="#729AFF"/><GradientStop Color="#274CBA" Offset="0.38"/><GradientStop Color="#18285D" Offset="1"/>
+            </LinearGradientBrush></GeometryDrawing.Brush>
+           </GeometryDrawing>
+          </DrawingGroup>
+         </DrawingBrush.Drawing>
+        </DrawingBrush>
+       </Border.Background>
+       <ScrollViewer x:Name="LayoutPreviewScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+        <ScrollViewer.Resources>
+         <Style TargetType="ScrollBar" BasedOn="{StaticResource {x:Type ScrollBar}}">
+          <Style.Triggers>
+           <Trigger Property="Orientation" Value="Horizontal">
+            <Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="10"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+             <Track x:Name="PART_Track" Orientation="Horizontal">
+              <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageLeftCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+              <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+               <Border Background="{DynamicResource Track}" CornerRadius="3" Height="4"/>
+              </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+              <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageRightCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+             </Track>
+            </ControlTemplate></Setter.Value></Setter>
+           </Trigger>
+          </Style.Triggers>
+         </Style>
+        </ScrollViewer.Resources>
+        <Border x:Name="LayoutPreview" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6"/>
+       </ScrollViewer>
+      </Border>
+     </Grid>
+    </Grid>
+    <Border Grid.Row="3" Background="{DynamicResource Card}" BorderThickness="1" BorderBrush="{DynamicResource CardEdge}" CornerRadius="8" Padding="14,10" Margin="0,14,0,0">
+     <Grid>
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="137"/><ColumnDefinition Width="102"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+       <TextBlock Text="字体" Foreground="{DynamicResource Secondary}" FontSize="12"/>
+       <Button x:Name="LayoutFont" Height="31" Margin="0,5,0,0" Padding="9,0" Background="{DynamicResource Fill}" HorizontalContentAlignment="Stretch" ToolTip="选择本机字体">
+        <DockPanel>
+         <Path DockPanel.Dock="Right" Stroke="{DynamicResource Secondary}" StrokeThickness="1.3" VerticalAlignment="Center" StrokeLineJoin="Round" Data="M0,0 L4,4 8,0"/>
+         <TextBlock x:Name="LayoutFontName" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"/>
+        </DockPanel>
+       </Button>
+      </StackPanel>
+      <CheckBox x:Name="LayoutBold" Grid.Column="1" Style="{StaticResource WidgetOption}" Content="加粗" FontWeight="Bold" VerticalAlignment="Bottom" Margin="9,0,0,0"/>
+      <StackPanel Grid.Column="2" Margin="20,1,0,0">
+       <DockPanel>
+        <TextBlock x:Name="LayoutSizeValue" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}"/>
+        <TextBlock Text="字号" Foreground="{DynamicResource Secondary}"/>
+       </DockPanel>
+       <Slider x:Name="LayoutSize" Style="{StaticResource LevelSlider}" Margin="0,7,0,0" Minimum="10" Maximum="32" TickFrequency="1" ToolTip="数值字号，名称和单位随之缩放"/>
+      </StackPanel>
+      <StackPanel Grid.Column="3" Margin="20,1,0,0">
+       <DockPanel>
+        <TextBlock x:Name="LayoutGapValue" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}"/>
+        <TextBlock Text="行间距" Foreground="{DynamicResource Secondary}"/>
+       </DockPanel>
+       <Slider x:Name="LayoutGap" Style="{StaticResource LevelSlider}" Margin="0,10,0,0" Minimum="0" Maximum="20" TickFrequency="1" ToolTip="每行文字之间额外留出的空间"/>
+      </StackPanel>
+      <StackPanel Grid.Column="4" Margin="20,1,0,0">
+       <DockPanel>
+        <TextBlock x:Name="LayoutBlurValue" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}"/>
+        <TextBlock Text="阴影大小" Foreground="{DynamicResource Secondary}"/>
+       </DockPanel>
+       <Slider x:Name="LayoutBlur" Style="{StaticResource LevelSlider}" Margin="0,10,0,0" Minimum="0" Maximum="12" TickFrequency="1" ToolTip="设为 0 关闭所有文字阴影"/>
+      </StackPanel>
+      <StackPanel Grid.Column="5" Margin="20,1,0,0" ToolTip="文字外沿的描边宽度，使用各行的阴影颜色。设为 0 关闭描边。">
+       <DockPanel>
+        <TextBlock x:Name="LayoutOutlineValue" DockPanel.Dock="Right" Margin="5,0,0,0" Foreground="{DynamicResource Accent}"/>
+        <TextBlock Text="描边强度" Foreground="{DynamicResource Secondary}" TextTrimming="CharacterEllipsis"/>
+       </DockPanel>
+       <Slider x:Name="LayoutOutline" Style="{StaticResource LevelSlider}" Margin="0,10,0,0" Minimum="0" Maximum="2" TickFrequency="0.1" SmallChange="0.1" LargeChange="0.5"/>
+      </StackPanel>
+     </Grid>
+    </Border>
+    <DockPanel Grid.Row="4" Margin="0,15,0,0">
+     <Button x:Name="LayoutSave" DockPanel.Dock="Right" Content="保存" ToolTip="应用到桌面并继续编辑 · Ctrl+S" Width="88" Style="{StaticResource Primary}" Margin="10,0,0,0"/>
+     <Button x:Name="LayoutCancel" DockPanel.Dock="Right" Content="撤销更改" Width="94" ToolTip="撤销上次保存后的传感器和样式调整"/>
+     <Button x:Name="LayoutReset" Content="恢复默认布局" Foreground="{DynamicResource Secondary}" ToolTip="恢复初始 17 项、顺序、颜色、字体、行间距、阴影和描边，保存后生效"/>
+     <TextBlock x:Name="LayoutError" Foreground="{DynamicResource Error}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+    <Popup x:Name="WidgetFontPopup" PlacementTarget="{Binding ElementName=LayoutFont}" Placement="Top" VerticalOffset="-5" StaysOpen="False" AllowsTransparency="True">
+     <Border Width="332" Padding="10" Background="{DynamicResource Popup}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" CornerRadius="8">
+      <DockPanel KeyboardNavigation.TabNavigation="Cycle">
+       <Border DockPanel.Dock="Top" Style="{StaticResource Field}" Padding="10,0" Height="34" Margin="0,0,0,8">
+        <DockPanel>
+         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Secondary}" Text="&#xE721;" VerticalAlignment="Center" Margin="0,0,9,0"/>
+         <Grid>
+          <TextBlock x:Name="FontHint" Text="搜索字体名称" Foreground="{DynamicResource Tertiary}" IsHitTestVisible="False" VerticalAlignment="Center"/>
+          <TextBox x:Name="FontQuery" MaxLength="80" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}" VerticalContentAlignment="Center"/>
+         </Grid>
+        </DockPanel>
+       </Border>
+       <Grid Height="286">
+        <ScrollViewer x:Name="FontScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+         <StackPanel x:Name="FontList"/>
+        </ScrollViewer>
+        <TextBlock x:Name="FontEmpty" Text="没有匹配的字体" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{DynamicResource Secondary}"/>
+       </Grid>
+      </DockPanel>
+     </Border>
+    </Popup>
+    <Popup x:Name="ColorPopup" StaysOpen="False" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True">
+     <Border Width="258" CornerRadius="8" Padding="14" Background="{DynamicResource Popup}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1">
+      <StackPanel KeyboardNavigation.TabNavigation="Cycle">
+       <TextBlock x:Name="ColorTitle" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+       <UniformGrid x:Name="ColorChips" Rows="3" Columns="8" Margin="0,10,0,10"/>
+       <DockPanel Height="33" Margin="2,0,2,8">
+        <Border x:Name="ColorSample" Width="34" BorderThickness="1" BorderBrush="{DynamicResource Divider}" CornerRadius="6"/>
+        <Button x:Name="ColorDone" Content="完成" Height="32" DockPanel.Dock="Right" Style="{StaticResource Primary}"/>
+        <Border x:Name="HexFrame" Margin="8,0" Background="{DynamicResource Input}" CornerRadius="5" Padding="8,0" BorderThickness="1" BorderBrush="{DynamicResource Divider}">
+         <TextBox x:Name="ColorHex" MaxLength="7" FontFamily="Consolas" FontSize="14" Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}" VerticalContentAlignment="Center" Background="Transparent" BorderThickness="0" ToolTip="输入六位十六进制颜色，例如 #58E2CB"/>
+        </Border>
+       </DockPanel>
+       <StackPanel x:Name="ColorChannels"/>
+      </StackPanel>
+     </Border>
+    </Popup>
+   </Grid>
+   <Grid x:Name="Picker" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{DynamicResource Smoke}" KeyboardNavigation.TabNavigation="Cycle">
+    <Border Width="640" MaxHeight="668" Margin="0,26" Background="{DynamicResource Popup}" CornerRadius="8" Padding="22,17,22,16" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1">
+     <Border.Effect><DropShadowEffect ShadowDepth="8" BlurRadius="32" Color="Black" Opacity="0.26"/></Border.Effect>
+     <Grid>
+      <Grid.RowDefinitions>
+       <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <DockPanel>
+       <Button x:Name="PickerClose" Style="{StaticResource Bare}" DockPanel.Dock="Right" ToolTip="关闭 · Esc"/>
+       <TextBlock x:Name="PickerTitle" FontSize="20" FontWeight="SemiBold" Text="添加卡片" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Border Grid.Row="1" Style="{StaticResource Field}" Margin="0,12,0,12" Padding="11,0,6,0" Height="38">
+       <DockPanel>
+        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" FontSize="15" VerticalAlignment="Center" Foreground="{DynamicResource Secondary}" Margin="0,0,10,0"/>
+        <Button x:Name="PickerClear" Style="{StaticResource Bare}" DockPanel.Dock="Right" Width="24" Height="24" ToolTip="清空搜索" Visibility="Collapsed"/>
+        <Grid>
+         <TextBlock x:Name="PickerHint" Text="搜索名称、设备或类型" VerticalAlignment="Center" Foreground="{DynamicResource Tertiary}" IsHitTestVisible="False"/>
+         <TextBox x:Name="PickerQuery" Background="Transparent" Foreground="{DynamicResource TextPrimary}" BorderThickness="0" CaretBrush="{DynamicResource TextPrimary}" VerticalContentAlignment="Center" MaxLength="100"/>
+        </Grid>
+       </DockPanel>
+      </Border>
+      <StackPanel x:Name="PickerDevices" Orientation="Horizontal" Grid.Row="2" Margin="0,0,0,10"/>
+      <Grid Grid.Row="3">
+       <ScrollViewer x:Name="PickerScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+        <StackPanel x:Name="PickerList"/>
+       </ScrollViewer>
+       <TextBlock x:Name="PickerEmpty" Text="没有匹配的传感器" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Grid>
+      <Border Grid.Row="4" Background="{DynamicResource Footer}" Margin="-22,14,-22,-16" Padding="22,16" CornerRadius="0,0,8,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Divider}"><DockPanel>
+       <Button x:Name="PickerDone" DockPanel.Dock="Right" Content="完成" Width="110" Style="{StaticResource Primary}"/>
+       <TextBlock x:Name="PickerStatus" VerticalAlignment="Center" Foreground="{DynamicResource Secondary}"/>
+      </DockPanel></Border>
+     </Grid>
+    </Border>
+   </Grid>
+   <Grid x:Name="RulePicker" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{DynamicResource Smoke}" KeyboardNavigation.TabNavigation="Cycle">
+    <Border Width="626" Margin="0,36" MaxHeight="630" Background="{DynamicResource Popup}" CornerRadius="9" BorderBrush="{DynamicResource Divider}" BorderThickness="1" Padding="24,18">
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="55"/><RowDefinition/><RowDefinition Height="44"/></Grid.RowDefinitions>
+      <DockPanel>
+       <Button DockPanel.Dock="Right" x:Name="RulePickerClose" Style="{StaticResource Bare}" ToolTip="关闭"/>
+       <TextBlock Text="选择传感器通道" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Border Grid.Row="1" Style="{StaticResource Field}" Height="34" Padding="10,0">
+       <Grid>
+        <TextBlock x:Name="RuleSearchHint" Text="搜索传感器名称、设备或通道 ID" VerticalAlignment="Center" Foreground="{DynamicResource Secondary}" IsHitTestVisible="False"/>
+        <TextBox x:Name="RuleSearch" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}" VerticalContentAlignment="Center" MaxLength="180" AutomationProperties.Name="搜索传感器通道"/>
+       </Grid>
+      </Border>
+      <ScrollViewer Grid.Row="2" x:Name="RuleListScroll" VerticalScrollBarVisibility="Auto">
+       <StackPanel x:Name="RuleChoices" Margin="0,0,6,0"/>
+      </ScrollViewer>
+      <DockPanel Grid.Row="3" Margin="0,10,0,0">
+       <Button x:Name="RuleManual" DockPanel.Dock="Right" Content="手动添加通道"/>
+       <TextBlock x:Name="RuleCount" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
+      </DockPanel>
+     </Grid>
+    </Border>
+   </Grid>
+   <Grid x:Name="Overlay" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{DynamicResource Smoke}" KeyboardNavigation.TabNavigation="Cycle">
+    <Border Width="628" VerticalAlignment="Center" Background="{DynamicResource Popup}" BorderThickness="1" BorderBrush="{DynamicResource CardEdge}" CornerRadius="8" Padding="24,19,24,23">
+     <Border.Effect><DropShadowEffect ShadowDepth="8" BlurRadius="32" Color="Black" Opacity="0.26"/></Border.Effect>
+     <StackPanel>
+      <DockPanel x:Name="DetailHeader">
+       <Button x:Name="Dismiss" DockPanel.Dock="Right" Style="{StaticResource Bare}" ToolTip="关闭 · Esc"/>
+       <Button x:Name="DetailPin" DockPanel.Dock="Right" Style="{StaticResource Bare}" Margin="5,0,5,0"/>
+       <Button x:Name="Rename" DockPanel.Dock="Right" ToolTip="自定义传感器名称 · F2" Padding="10,0" Height="30" Margin="10,0,0,0">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70F;" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+         <TextBlock Text="重命名" VerticalAlignment="Center"/>
+        </StackPanel>
+       </Button>
+       <TextBlock x:Name="DetailName" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <StackPanel x:Name="NameEditor" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+       <DockPanel Margin="0,0,0,11">
+        <TextBlock FontSize="17" FontWeight="SemiBold" Text="自定义名称" VerticalAlignment="Center"/>
+        <TextBlock x:Name="DefaultName" Margin="15,2,0,0" Foreground="{DynamicResource Tertiary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+       </DockPanel>
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Border Style="{StaticResource Field}" Height="36" Padding="10,0">
+         <TextBox x:Name="NameInput" MaxLength="64" FontSize="14" CaretBrush="{DynamicResource TextPrimary}" Foreground="{DynamicResource TextPrimary}" Background="Transparent"
+                  VerticalContentAlignment="Center" BorderThickness="0" AutomationProperties.Name="传感器名称" ToolTip="最多 64 个字符，清空后保存可恢复默认名称"/>
+        </Border>
+        <Button x:Name="DefaultNameButton" Grid.Column="1" Margin="8,0,0,0" Content="恢复默认" ToolTip="移除自定义名称"/>
+        <Button x:Name="CancelName" Grid.Column="2" Margin="8,0,0,0" Content="取消" ToolTip="取消 · Esc"/>
+        <Button x:Name="SaveName" Grid.Column="3" Margin="8,0,0,0" Content="保存" ToolTip="保存 · Enter" Style="{StaticResource Primary}"/>
+       </Grid>
+       <TextBlock x:Name="NameError" Margin="0,6,0,0" Foreground="{DynamicResource Warning}" TextWrapping="Wrap" Visibility="Collapsed"/>
+      </StackPanel>
+      <TextBlock x:Name="DetailSource" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,7,0,20"/>
+      <UniformGrid x:Name="DetailStats" Columns="4" Margin="0,0,0,18"/>
+      <Border CornerRadius="4" Background="{DynamicResource Input}" Padding="15,13">
+       <StackPanel>
+        <DockPanel><TextBlock x:Name="DetailCount" DockPanel.Dock="Right" Foreground="{DynamicResource Secondary}"/>
+         <TextBlock x:Name="DetailRange" Text="最近 60 秒" Foreground="{DynamicResource Secondary}"/></DockPanel>
+        <Grid x:Name="Plot" Height="152" Margin="0,12,0,0"/>
+       </StackPanel>
+      </Border>
+      <TextBlock x:Name="DetailNote" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,17,0,0"/>
+      <TextBlock x:Name="DetailID" Foreground="{DynamicResource Tertiary}" TextWrapping="Wrap" Margin="0,9,0,0"/>
+     </StackPanel>
+    </Border>
+   </Grid>
+  </Grid>
+ </Border>
+</Window>
